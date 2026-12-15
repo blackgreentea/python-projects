@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random number generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: url('try.jpg') no-repeat center center fixed;
+            background-size: cover;
+            background-color: #222;
+            color: white;
+        }
+
+        .container {
+            width: 300px;
+            margin: 40px auto;
+        }
+
+        /* Стиль для полів введення */
+        input {
+            width: 94%;
+            margin: 5px 0 12px;
+            padding: 6px;
+            box-sizing: border-box;
+        }
+
+        /* Стиль для кнопок */
+        button {
+            width: 100%;
+            margin: 5px 0;
+            padding: 10px;
+            cursor: pointer;
+            font-family: 'Press Start 2P', cursive;
+            font-size: 12px;
+            background-color: #2f43c9;
+            color: white;
+            border: 4px solid #000;
+            box-shadow: 4px 4px 0 #000;
+            text-transform: uppercase;
+        }
+
+        button:hover {
+            background-color: #2435a8;
+            box-shadow: 2px 2px 0 #000;
+        }
+
+        /* Виведення результатів */
+        .output {
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 60px;
+            max-height: 120px;
+            margin: 8px 0;
+            border: 2px solid #000;
+            padding: 10px;
+            overflow-y: auto;
+            white-space: pre-line;
+            background-color: #ffffff;
+            color: #000;
+            font-weight: bold;
+        }
+
+        /* Модальне вікно для правил */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 300px;
+            text-align: left;
+            color: black;
+            font-size: 14px;
+        }
+
+        .modal-content h3 {
+            text-align: center;
+            margin-top: 0;
+        }
+
+        .close {
+            color: red;
+            float: right;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>Pseudo-random number generator</h2>
+
+        <label for="minValue">Min:</label>
+        <input type="number" id="minValue" min="0" max="999999">
+
+        <label for="maxValue">Max:</label>
+        <input type="number" id="maxValue" min="0" max="999999">
+
+        <label for="count">Count:</label>
+        <input type="number" id="count" min="1" max="1000">
+
+        <button onclick="switchLanguage('uk-UA')">UA Ukrainian</button>
+        <button onclick="switchLanguage('en-US')">GB English</button>
+
+        <button onclick="startVoiceRecognition()">Microphone</button>
+        <button onclick="generateNumbers()">Generate</button>
+        <div class="output" id="output"></div>
+        <button onclick="clearFields()">Clear</button>
+        <button onclick="copyToClipboard()">Copy</button>
+
+        <!-- Кнопка Rules -->
+        <button onclick="showRules()">Rules</button>
+        <div id="rulesModal" class="modal">
+            <div class="modal-content">
+                <span class="close" onclick="closeRules()">&times;</span>
+                <h3>Rules</h3>
+                <p><strong>Correct data entry:</strong> Enter only valid numbers within the allowed range (0–999,999 for
+                    min/max, 1–1000 for count).</p>
+                <p><strong>Voice input:</strong> Say three numbers clearly (minimum, maximum, and count).</p>
+                <p><strong>No spamming:</strong> Do not make mass requests or attempt to overload the system.</p>
+                <p><strong>Legality & Ethics:</strong> Do not use the generated results for illegal or harmful purposes.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let recognition;
+        let currentLang = "uk-UA";
+
+        function startVoiceRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                alert("Your browser does not support Speech Recognition.");
+                return;
+            }
+
+            if (!recognition) {
+                recognition = new SpeechRecognition();
+            }
+
+            recognition.lang = currentLang;
+            recognition.start();
+
+            recognition.onresult = function (event) {
+                let speechResult = event.results[0][0].transcript;
+                let numbers = speechResult.match(/\d+/g);
+
+                if (numbers && numbers.length >= 3) {
+                    document.getElementById("minValue").value = numbers[0];
+                    document.getElementById("maxValue").value = numbers[1];
+                    document.getElementById("count").value = numbers[2];
+                } else {
+                    alert(currentLang === "uk-UA"
+                        ? "Будь ласка, скажіть три числа: мінімальне, максимальне і кількість."
+                        : "Please say three numbers: minimum, maximum, and quantity.");
+                }
+            };
+
+            recognition.onerror = function (event) {
+                alert(currentLang === "uk-UA"
+                    ? "Помилка розпізнавання: " + event.error
+                    : "Recognition error: " + event.error);
+            };
+        }
+
+        function switchLanguage(lang) {
+            currentLang = lang;
+            alert(lang === "uk-UA" ? "Мова змінена на українську" : "Language changed to English");
+        }
+
+        // Параметри лінійного конгруентного генератора (LCG)
+        const a = 1664525;
+        const c = 1013904223;
+        const m = 2 ** 32;
+        let seed = Date.now() % m;
+
+        function lcg() {
+            seed = (a * seed + c) % m;
+            return seed / m;
+        }
+
+        function generateNumbers() {
+            let min = parseInt(document.getElementById("minValue").value);
+            let max = parseInt(document.getElementById("maxValue").value);
+            let count = parseInt(document.getElementById("count").value);
+
+            if (isNaN(min) || isNaN(max) || isNaN(count) || min >= max || count <= 0) {
+                alert("Make sure the data is entered correctly (Min must be less than Max).");
+                return;
+            }
+            if (count > 1000) {
+                alert("Too many numbers requested! Maximum is 1000.");
+                return;
+            }
+
+            let numbers = [];
+            for (let i = 0; i < count; i++) {
+                let num = Math.floor(lcg() * (max - min + 1)) + min;
+                numbers.push(num);
+            }
+
+            document.getElementById("output").innerText = numbers.join(" ");
+        }
+
+        function clearFields() {
+            document.getElementById("output").innerText = "";
+        }
+
+        function copyToClipboard() {
+            let text = document.getElementById("output").textContent.trim();
+            if (text.match(/^[0-9\s]+$/)) {
+                navigator.clipboard.writeText(text);
+                alert("Copied!");
+            } else {
+                alert("Nothing to copy!");
+            }
+        }
+
+        function showRules() {
+            document.getElementById("rulesModal").style.display = "block";
+        }
+
+        function closeRules() {
+            document.getElementById("rulesModal").style.display = "none";
+        }
+
+        // Закриття модального вікна при кліку поза ним
+        window.onclick = function (event) {
+            let modal = document.getElementById("rulesModal");
+            if (event.target === modal) {
+                modal.style.display = "none";
+            }
+        };
+    </script>
+</body>
+
+</html>
